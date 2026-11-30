@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Access Denied (403) | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="card form-card empty-state">
+  <h1>403 &mdash; Permission Required</h1>
+  <p>You do not have permission to perform that cooperative action.</p>
+  <a href="{% url 'services:home' %}" class="btn btn-primary">Return Home</a>
+</div>
+{% endblock %}

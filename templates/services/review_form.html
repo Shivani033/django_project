@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Review Service | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <h1 style="margin-top: 0;">Review Cooperative Service</h1>
+  <p class="gig-meta">
+    Service: <strong>{{ booking.gig.title }}</strong> by {{ booking.gig.provider.username }}
+  </p>
+
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+
+    <div style="display: flex; gap: 0.75rem;">
+      <button type="submit" class="btn btn-primary">Submit Review</button>
+      <a href="{% url 'services:dashboard' %}" class="btn btn-secondary">Back</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

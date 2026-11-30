@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Page Not Found (404) | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="card form-card empty-state">
+  <h1>404 &mdash; Service or Page Not Found</h1>
+  <p>The cooperative listing or page you requested could not be found.</p>
+  <a href="{% url 'services:gig_list' %}" class="btn btn-primary">Browse All Services</a>
+</div>
+{% endblock %}

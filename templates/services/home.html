@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}NeighborCoop | Household & Community Gig Services{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Trusted Household &amp; Community Services, Run by Neighbors</h1>
+    <p>
+      Connect with vetted local members for plumbing, electrical repairs, elder care,
+      gardening, tutoring, and community upkeep at transparent cooperative rates.
+    </p>
+    <div class="hero-actions">
+      <a href="{% url 'services:gig_list' %}" class="btn btn-primary">Find a Service</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'services:gig_create' %}" class="btn btn-secondary">Offer Your Skills</a>
+      {% else %}
+        <a href="{% url 'accounts:register' %}" class="btn btn-secondary">Join the Cooperative</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.active_gigs }}</span>
+      <span class="stat-label">Active Services</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.members_count }}</span>
+      <span class="stat-label">Coop Members</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.completed_bookings }}</span>
+      <span class="stat-label">Completed Jobs</span>
+    </div>
+  </div>
+</section>
+
+<section class="card area-bar">
+  <div>
+    <strong>Your Preferred Neighborhood:</strong>
+    {% if preferred_area %}
+      <span class="badge badge-accepted">{{ preferred_area }}</span>
+    {% else %}
+      <span class="gig-meta">Not set yet (saved in session &amp; browser cookie)</span>
+    {% endif %}
+  </div>
+  <form method="post" action="{% url 'services:set_area_cookie' %}" class="area-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'services:home' %}">
+    <input type="text" name="preferred_area" value="{{ preferred_area }}" placeholder="e.g. Greenwood Block">
+    <button type="submit" class="btn btn-secondary btn-sm">Save Area</button>
+  </form>
+</section>
+
+<div class="section-header">
+  <h2>Service Categories</h2>
+  <a href="{% url 'services:gig_list' %}">View all services &rarr;</a>
+</div>
+<div class="grid-4">
+  {% for cat in categories %}
+    <a href="{% url 'services:category_gigs' cat.slug %}" class="card category-card">
+      <div>
+        <span class="category-tag">{{ cat.icon_tag }}</span>
+        <h3 class="gig-title">{{ cat.name }}</h3>
+        <p class="gig-meta">{{ cat.description|truncatewords:12 }}</p>
+      </div>
+      <span class="gig-meta"><strong>{{ cat.gig_count }}</strong> active listing{{ cat.gig_count|pluralize }}</span>
+    </a>
+  {% empty %}
+    <p class="gig-meta">No service categories configured yet.</p>
+  {% endfor %}
+</div>
+
+<div class="section-header">
+  <h2>Latest Cooperative Services</h2>
+  <a href="{% url 'services:gig_list' %}">Explore directory &rarr;</a>
+</div>
+<div class="grid-3">
+  {% for gig in featured_gigs %}
+    {% include 'includes/gig_card.html' %}
+  {% empty %}
+    <div class="card empty-state">
+      <p>No active gigs found yet. Be the first neighbor to post a service!</p>
+    </div>
+  {% endfor %}
+</div>
+
+{% if recent_gigs %}
+  <div class="section-header">
+    <h2>Recently Viewed (From Your Session)</h2>
+  </div>
+  <div class="grid-3">
+    {% for gig in recent_gigs %}
+      {% include 'includes/gig_card.html' %}
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

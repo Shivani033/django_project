@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Edit Service{% else %}Offer a Service{% endif %} | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <h1 style="margin-top: 0;">
+    {% if is_edit %}Edit Cooperative Service{% else %}Offer a Household or Community Service{% endif %}
+  </h1>
+  <p class="gig-meta">
+    All listings follow NeighborCoop's transparent hourly pricing (Rs. 50 &ndash; Rs. 5000/hr).
+  </p>
+
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+          <span class="helptext">{{ field.help_text }}</span>
+        {% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+
+    <div style="display: flex; gap: 0.75rem; margin-top: 1.25rem;">
+      <button type="submit" class="btn btn-primary">
+        {% if is_edit %}Save Changes{% else %}Publish Service{% endif %}
+      </button>
+      <a href="{% url 'services:dashboard' %}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Server Error (500) | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="card form-card empty-state">
+  <h1>500 &mdash; Something Went Wrong</h1>
+  <p>An unexpected error occurred on our side. Please try again in a moment.</p>
+  <a href="{% url 'services:home' %}" class="btn btn-primary">Return Home</a>
+</div>
+{% endblock %}

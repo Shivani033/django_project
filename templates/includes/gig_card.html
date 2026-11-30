@@ -1,0 +1,23 @@
+<article class="card gig-card">
+  <div>
+    <div class="gig-card-top">
+      <span class="category-tag">{{ gig.category.icon_tag }}</span>
+      <span class="code-pill">{{ gig.service_code }}</span>
+    </div>
+    <h3 class="gig-title">
+      <a href="{% url 'services:gig_detail' gig.pk %}">{{ gig.title }}</a>
+    </h3>
+    <p class="gig-meta">
+      By <strong>{{ gig.provider.get_full_name|default:gig.provider.username }}</strong>
+      &bull; {{ gig.neighborhood }}
+      {% if preferred_area and preferred_area|lower == gig.neighborhood|lower %}
+        <span class="badge badge-local">Near You</span>
+      {% endif %}
+    </p>
+    <p>{{ gig.description|truncatewords:18 }}</p>
+  </div>
+  <div class="gig-footer">
+    <span class="rate">Rs. {{ gig.hourly_rate }}/hr</span>
+    <a href="{% url 'services:gig_detail' gig.pk %}" class="btn btn-secondary btn-sm">View &amp; Book</a>
+  </div>
+</article>

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Delete Service | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <h1 style="margin-top: 0;">Remove Service Listing</h1>
+  <p>
+    Are you sure you want to delete <strong>{{ gig.title }}</strong> ({{ gig.service_code }})?
+    This will also remove any bookings associated with this listing.
+  </p>
+  <form method="post" style="display: flex; gap: 0.75rem;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Yes, Delete Service</button>
+    <a href="{% url 'services:gig_detail' gig.pk %}" class="btn btn-secondary">Keep Service</a>
+  </form>
+</div>
+{% endblock %}

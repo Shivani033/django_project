@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Member Profile | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="detail-layout">
+  <div class="card">
+    <h1 style="margin-top: 0;">Member Profile &amp; Preferences</h1>
+    <p class="gig-meta">
+      Signed in as <strong>{{ user.username }}</strong> ({{ user.email|default:"No email" }})
+    </p>
+
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">Save Preferences</button>
+    </form>
+  </div>
+
+  <aside class="card">
+    <h2 style="margin-top: 0;">Account, Session &amp; Cookie State</h2>
+    <p class="gig-meta">Live Django session, cookie, and group membership details:</p>
+
+    <ul style="padding-left: 1.15rem; line-height: 1.8;">
+      <li>
+        <strong>Groups:</strong>
+        {% for grp in user_groups %}
+          <span class="badge badge-accepted">{{ grp.name }}</span>
+        {% empty %}
+          None assigned
+        {% endfor %}
+      </li>
+      <li><strong>Cookie (<code>coop_area</code>):</strong> {{ coop_area_cookie }}</li>
+      <li><strong>Session (<code>preferred_area</code>):</strong> {{ preferred_area_session }}</li>
+      <li><strong>Session (<code>recent_gigs</code>):</strong> {{ recent_gig_ids|default:"None viewed yet" }}</li>
+      <li><strong>Member Since:</strong> {{ profile.joined_at|date:"M d, Y" }}</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}

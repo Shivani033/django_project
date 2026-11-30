@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Browse Services | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-top: 0;">
+  <div>
+    <h1>
+      {% if selected_category %}
+        {{ selected_category.name }} Services
+      {% else %}
+        Cooperative Service Directory
+      {% endif %}
+    </h1>
+    <p class="gig-meta">
+      Filter by keyword, category, rate, or availability (GET parameters).
+      {% if preferred_area %}
+        Highlighting services in <strong>{{ preferred_area }}</strong>.
+      {% endif %}
+    </p>
+  </div>
+  {% if user.is_authenticated %}
+    <a href="{% url 'services:gig_create' %}" class="btn btn-primary">+ Offer a Service</a>
+  {% endif %}
+</div>
+
+<form method="get" action="{% url 'services:gig_list' %}" class="card filter-bar">
+  <div>
+    <label for="{{ filter_form.query.id_for_label }}">Search</label>
+    {{ filter_form.query }}
+  </div>
+  <div>
+    <label for="{{ filter_form.category.id_for_label }}">Category</label>
+    {{ filter_form.category }}
+  </div>
+  <div>
+    <label for="{{ filter_form.max_rate.id_for_label }}">Max Rate (Rs./hr)</label>
+    {{ filter_form.max_rate }}
+  </div>
+  <div>
+    <label for="{{ filter_form.availability.id_for_label }}">Availability</label>
+    {{ filter_form.availability }}
+  </div>
+  <div style="display: flex; gap: 0.45rem;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{% url 'services:gig_list' %}" class="btn btn-secondary">Reset</a>
+  </div>
+</form>
+
+<div class="grid-3">
+  {% for gig in gigs %}
+    {% include 'includes/gig_card.html' %}
+  {% empty %}
+    <div class="card empty-state" style="grid-column: 1 / -1;">
+      <p>No cooperative services matched your filter criteria.</p>
+      <a href="{% url 'services:gig_list' %}" class="btn btn-secondary btn-sm">Clear Filters</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
