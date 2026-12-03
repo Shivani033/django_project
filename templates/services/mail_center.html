@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Mail Center | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-top: 0;">
+  <div>
+    <h1>Cooperative Mail Center</h1>
+    <p class="gig-meta">
+      All welcome, booking, acceptance, and rejection emails for <strong>{{ user.email|default:user.username }}</strong>.
+    </p>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="send_test">
+    <button type="submit" class="btn btn-primary btn-sm">Send Test Email to {{ user.email|default:"Account" }}</button>
+  </form>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  {% if smtp_configured %}
+    <span class="badge badge-completed">Live SMTP Active</span>
+    <span class="gig-meta" style="margin-left: 0.5rem;">
+      Real emails are sent via <strong>{{ smtp_sender }}</strong> to registered Gmail/email addresses.
+    </span>
+  {% else %}
+    <span class="badge badge-pending">Local Mail Mode</span>
+    <p style="margin: 0.5rem 0 0;">
+      Emails are recorded below and printed in your terminal. To send real emails to registered inboxes
+      (such as Gmail), add your Gmail address and 16-character App Password in <code>.env</code>
+      (see <code>.env.example</code>) and restart the Django server:
+    </p>
+    <pre style="background: var(--surface-alt); padding: 0.75rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; margin-bottom: 0;">EMAIL_HOST_USER=your_gmail@gmail.com
+EMAIL_HOST_PASSWORD=your_16_char_app_password
+COOP_MERCHANT_UPI=yourname@okicici</pre>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top: 0;">Dispatched Emails</h2>
+  {% for mail_item in emails %}
+    <div class="notif-item" style="margin-bottom: 0.9rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <div>
+          <strong>{{ mail_item.subject }}</strong><br>
+          <span class="gig-meta">To: <strong>{{ mail_item.recipient_email }}</strong> &bull; {{ mail_item.sent_at|date:"M d, Y h:i A" }}</span>
+        </div>
+        {% if mail_item.delivery_status == 'sent_smtp' %}
+          <span class="badge badge-completed">Delivered via SMTP</span>
+        {% elif mail_item.delivery_status == 'failed' %}
+          <span class="badge badge-rejected">Failed: {{ mail_item.error_detail }}</span>
+        {% else %}
+          <span class="badge badge-accepted">Logged Locally</span>
+        {% endif %}
+      </div>
+      <pre style="white-space: pre-wrap; font-family: inherit; margin: 0.65rem 0 0; color: var(--text-muted); font-size: 0.9rem;">{{ mail_item.body }}</pre>
+    </div>
+  {% empty %}
+    <p class="gig-meta">No emails dispatched yet. Register, sign in, or hire a service to see emails here.</p>
+  {% endfor %}
+</div>
+{% endblock %}

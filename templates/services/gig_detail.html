@@ -42,17 +42,14 @@
           </div>
         {% endif %}
       </div>
-      <p class="helptext" style="margin-top: 0.75rem;">
-        Direct code URL: <a href="{% url 'services:gig_by_code' gig.service_code %}">/gigs/code/{{ gig.service_code }}/</a>
-      </p>
     </div>
 
     <div class="card">
-      <h2 style="margin-top: 0;">Community Reviews</h2>
+      <h2 style="margin-top: 0;">Neighbor Reviews</h2>
       {% for review in reviews %}
         <div style="padding: 0.75rem 0; border-bottom: 1px solid var(--border);">
           <div style="display: flex; justify-content: space-between;">
-            <strong>{{ review.reviewer.username }}</strong>
+            <strong>{{ review.reviewer.get_full_name|default:review.reviewer.username }}</strong>
             <span class="badge badge-completed">{{ review.rating }} / 5</span>
           </div>
           <p style="margin: 0.35rem 0 0.2rem;">{{ review.comment }}</p>
@@ -65,28 +62,33 @@
   </div>
 
   <aside class="card">
-    <h2 style="margin-top: 0;">Request This Service</h2>
+    <h2 style="margin-top: 0;">Hire This Provider</h2>
     {% if not gig.is_active %}
-      <p class="alert alert-info">This listing is currently paused by the provider.</p>
+      <p class="alert alert-info">This service listing is currently paused by the provider.</p>
     {% elif user == gig.provider %}
-      <p class="gig-meta">You are the provider for this cooperative listing.</p>
-    {% elif user.is_authenticated %}
-      <form method="post" action="{% url 'services:book_gig' gig.pk %}">
+      <p class="gig-meta">This is your own service listing. Manage incoming requests in your <a href="{% url 'services:provider_portal' %}">Provider Portal</a>.</p>
+    {% else %}
+      {% if in_cart %}
+        <p class="alert alert-info">This service is currently in your <a href="{% url 'services:cart' %}"><strong>Hire Cart</strong></a>.</p>
+      {% endif %}
+      <form method="post" action="{% url 'services:add_to_cart' gig.pk %}">
         {% csrf_token %}
-        {% for field in booking_form %}
+        {% for field in cart_form %}
           <div class="form-group">
             <label for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
             {{ field.errors }}
           </div>
         {% endfor %}
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Send Booking Request</button>
+        <div style="display: grid; gap: 0.55rem;">
+          <button type="submit" name="action" value="hire_now" class="btn btn-primary" style="width: 100%;">
+            Hire &amp; Proceed to Payment
+          </button>
+          <button type="submit" name="action" value="add_to_cart" class="btn btn-secondary" style="width: 100%;">
+            Add to Hire Cart
+          </button>
+        </div>
       </form>
-    {% else %}
-      <p class="gig-meta">Please sign in to request this service from {{ gig.provider.username }}.</p>
-      <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary" style="width: 100%;">
-        Sign In to Book
-      </a>
     {% endif %}
   </aside>
 </div>

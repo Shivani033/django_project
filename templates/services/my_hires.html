@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Services Hired | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-top: 0;">
+  <div>
+    <h1>Services Hired</h1>
+    <p class="gig-meta">Track your service requests, provider responses (Accepted / Rejected), and payment receipts.</p>
+  </div>
+  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+    <a href="{% url 'services:gig_list' %}" class="btn btn-primary">+ Hire a Service</a>
+    <a href="{% url 'services:provider_portal' %}" class="btn btn-secondary">Provider Portal</a>
+  </div>
+</div>
+
+<div class="card">
+  {% if my_requests %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Service &amp; Address</th>
+            <th>Provider</th>
+            <th>Scheduled Date</th>
+            <th>Payment</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for booking in my_requests %}
+            <tr>
+              <td>
+                <a href="{% url 'services:gig_detail' booking.gig.pk %}"><strong>{{ booking.gig.title }}</strong></a><br>
+                <span class="gig-meta">{{ booking.service_address }}</span>
+              </td>
+              <td>
+                <strong>{{ booking.gig.provider.get_full_name|default:booking.gig.provider.username }}</strong><br>
+                <span class="gig-meta">{{ booking.gig.provider.email }}</span>
+              </td>
+              <td>{{ booking.requested_date|date:"M d, Y" }}<br><span class="gig-meta">{{ booking.hours }} hr{{ booking.hours|pluralize }}</span></td>
+              <td>
+                <strong>Rs. {{ booking.estimated_total }}</strong><br>
+                {% if booking.payment %}
+                  <span class="gig-meta">{{ booking.payment.get_payment_method_display }} ({{ booking.payment.payment_reference }})</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge badge-{{ booking.status }}">{{ booking.get_status_display }}</span>
+                {% if booking.status == 'pending' %}
+                  <br><span class="gig-meta">Pending with {{ booking.gig.provider.get_full_name|default:booking.gig.provider.username }}</span>
+                {% elif booking.status == 'accepted' %}
+                  <br><span class="gig-meta">Accepted by {{ booking.gig.provider.get_full_name|default:booking.gig.provider.username }} &bull; Arriving {{ booking.requested_date|date:"M d" }}</span>
+                {% elif booking.status == 'rejected' %}
+                  <br><span class="gig-meta">Rejected by {{ booking.gig.provider.get_full_name|default:booking.gig.provider.username }}</span>
+                {% endif %}
+              </td>
+              <td class="actions-cell">
+                {% if booking.status == 'pending' or booking.status == 'accepted' %}
+                  <form method="post" action="{% url 'services:update_booking_status' booking.pk 'cancelled' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">Cancel</button>
+                  </form>
+                {% elif booking.status == 'completed' and not booking.review %}
+                  <a href="{% url 'services:add_review' booking.pk %}" class="btn btn-primary btn-sm">Leave Review</a>
+                {% elif booking.review %}
+                  <span class="gig-meta">Rated {{ booking.review.rating }}/5</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="gig-meta">You haven't hired any services yet. <a href="{% url 'services:gig_list' %}">Explore available services</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

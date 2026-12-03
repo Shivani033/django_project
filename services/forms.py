@@ -1,9 +1,16 @@
 import re
+from datetime import timedelta
 
 from django import forms
 from django.utils import timezone
 
-from .models import GigService, ServiceBooking, ServiceCategory, ServiceReview
+from .models import (
+    BookingPayment,
+    GigService,
+    ServiceBooking,
+    ServiceCategory,
+    ServiceReview,
+)
 
 
 class GigFilterForm(forms.Form):
@@ -23,7 +30,7 @@ class GigFilterForm(forms.Form):
         required=False,
         min_value=0,
         decimal_places=2,
-        label='Max Rate (INR/hr)',
+        label='Max Rate (Rs./hr)',
         widget=forms.NumberInput(attrs={'placeholder': 'e.g. 500'}),
     )
     availability = forms.ChoiceField(
@@ -71,8 +78,100 @@ class GigServiceForm(forms.ModelForm):
         return rate
 
 
+class AddToCartForm(forms.Form):
+    """POST form to add a cooperative service to the user's Hire Cart."""
+
+    requested_date = forms.DateField(
+        widget=forms.DateInput(attrs={'type': 'date'}),
+        label='Preferred Date',
+    )
+    hours = forms.IntegerField(
+        min_value=1,
+        max_value=12,
+        initial=2,
+        label='Estimated Hours',
+        widget=forms.NumberInput(attrs={'min': 1, 'max': 12}),
+    )
+    notes = forms.CharField(
+        required=False,
+        label='Work Notes',
+        widget=forms.Textarea(attrs={'rows': 2, 'placeholder': 'Describe the work or preferred time slot'}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.is_bound:
+            self.fields['requested_date'].initial = timezone.localdate() + timedelta(days=1)
+
+    def clean_requested_date(self):
+        requested_date = self.cleaned_data['requested_date']
+        if requested_date < timezone.localdate():
+            raise forms.ValidationError('Requested service date cannot be in the past.')
+        return requested_date
+
+
+class CheckoutPaymentForm(forms.Form):
+    """POST form for confirming service address and payment (including UPI QR UTR)."""
+
+    service_address = forms.CharField(
+        max_length=200,
+        label='Service Address',
+        widget=forms.TextInput(attrs={'placeholder': 'House / Flat No., Block, Landmark'}),
+    )
+    payment_method = forms.ChoiceField(
+        choices=BookingPayment.METHOD_CHOICES,
+        initial='upi',
+        widget=forms.RadioSelect,
+        label='Select Payment Method',
+    )
+    upi_id = forms.CharField(
+        max_length=80,
+        required=False,
+        label='Your UPI ID or 12-Digit UTR Reference (after scanning QR)',
+        widget=forms.TextInput(attrs={'placeholder': 'e.g. name@okicici or 412345678901'}),
+    )
+    cardholder_name = forms.CharField(
+        max_length=80,
+        required=False,
+        label='Cardholder Name (if paying by Card)',
+        widget=forms.TextInput(attrs={'placeholder': 'Name on card'}),
+    )
+    card_last4 = forms.CharField(
+        max_length=4,
+        required=False,
+        label='Card Last 4 Digits (if paying by Card)',
+        widget=forms.TextInput(attrs={'placeholder': 'e.g. 4242', 'maxlength': 4}),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        method = cleaned.get('payment_method')
+        upi_val = (cleaned.get('upi_id') or '').strip()
+        cardholder = (cleaned.get('cardholder_name') or '').strip()
+        card_last4 = (cleaned.get('card_last4') or '').strip()
+
+        if method == 'razorpay':
+            raise forms.ValidationError(
+                'Please complete payment in the Razorpay window or select another payment method.'
+            )
+        if method == 'upi':
+            is_upi_id = bool(re.match(r'^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$', upi_val))
+            is_utr = bool(re.match(r'^[0-9]{12}$', upi_val))
+            if not (is_upi_id or is_utr):
+                self.add_error(
+                    'upi_id',
+                    'Invalid UPI/UTR. Enter a valid UPI ID (e.g. name@okicici) or a 12-digit numeric UTR reference.',
+                )
+        elif method == 'card':
+            if not cardholder:
+                self.add_error('cardholder_name', 'Please enter the cardholder name.')
+            if not re.match(r'^[0-9]{4}$', card_last4):
+                self.add_error('card_last4', 'Enter the last 4 digits of your card.')
+        return cleaned
+
+
 class BookingRequestForm(forms.ModelForm):
-    """POST form for requesting a cooperative gig booking."""
+    """Legacy/direct booking validation helper."""
 
     class Meta:
         model = ServiceBooking

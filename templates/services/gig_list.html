@@ -12,9 +12,9 @@
       {% endif %}
     </h1>
     <p class="gig-meta">
-      Filter by keyword, category, rate, or availability (GET parameters).
+      Find trusted household &amp; community help and add services to your Hire Cart.
       {% if preferred_area %}
-        Highlighting services in <strong>{{ preferred_area }}</strong>.
+        Highlighting providers in <strong>{{ preferred_area }}</strong>.
       {% endif %}
     </p>
   </div>
@@ -51,7 +51,7 @@
     {% include 'includes/gig_card.html' %}
   {% empty %}
     <div class="card empty-state" style="grid-column: 1 / -1;">
-      <p>No cooperative services matched your filter criteria.</p>
+      <p>No cooperative services matched your search criteria.</p>
       <a href="{% url 'services:gig_list' %}" class="btn btn-secondary btn-sm">Clear Filters</a>
     </div>
   {% endfor %}

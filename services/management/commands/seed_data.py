@@ -5,7 +5,14 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from accounts.models import MemberProfile
-from services.models import GigService, ServiceBooking, ServiceCategory, ServiceReview
+from services.models import (
+    BookingPayment,
+    GigService,
+    Notification,
+    ServiceBooking,
+    ServiceCategory,
+    ServiceReview,
+)
 
 
 class Command(BaseCommand):
@@ -162,7 +169,7 @@ class Command(BaseCommand):
             )
             gigs[code] = gig
 
-        # Sample completed booking + review
+        # Sample completed booking + review + pending request with payment & notification
         if not ServiceBooking.objects.exists():
             completed_booking = ServiceBooking.objects.create(
                 gig=gigs['PL-101'],
@@ -173,13 +180,20 @@ class Command(BaseCommand):
                 notes='Kitchen sink tap is dripping steadily.',
                 status='completed',
             )
+            BookingPayment.objects.create(
+                booking=completed_booking,
+                payment_method='upi',
+                payment_reference='NC-SEED1001',
+                amount=500,
+                payment_status='paid',
+            )
             ServiceReview.objects.create(
                 booking=completed_booking,
                 reviewer=users_by_name['ananya'],
                 rating=5,
                 comment='Arrived on time and fixed the washer cleanly at the exact cooperative rate.',
             )
-            ServiceBooking.objects.create(
+            pending_booking = ServiceBooking.objects.create(
                 gig=gigs['GD-201'],
                 requester=users_by_name['ananya'],
                 requested_date=timezone.localdate() + timedelta(days=3),
@@ -187,6 +201,19 @@ class Command(BaseCommand):
                 service_address='Flat 204, Greenwood Block',
                 notes='Setting up 6 balcony herb pots.',
                 status='pending',
+            )
+            BookingPayment.objects.create(
+                booking=pending_booking,
+                payment_method='upi',
+                payment_reference='NC-SEED1002',
+                amount=660,
+                payment_status='paid',
+            )
+            Notification.objects.create(
+                recipient=users_by_name['meera'],
+                booking=pending_booking,
+                title=f'You got new work! {gigs["GD-201"].title}',
+                message='Ananya Sharma hired you for Terrace & Kitchen Garden Setup. Please accept or reject in the Provider Portal.',
             )
 
         self.stdout.write(self.style.SUCCESS('NeighborCoop sample data seeded successfully.'))

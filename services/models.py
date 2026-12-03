@@ -79,6 +79,7 @@ class ServiceBooking(models.Model):
     STATUS_CHOICES = [
         ('pending', 'Pending'),
         ('accepted', 'Accepted'),
+        ('rejected', 'Rejected'),
         ('completed', 'Completed'),
         ('cancelled', 'Cancelled'),
     ]
@@ -113,6 +114,101 @@ class ServiceBooking(models.Model):
     @property
     def estimated_total(self):
         return self.hours * self.gig.hourly_rate
+
+
+class BookingPayment(models.Model):
+    """Payment record attached to a hired service booking."""
+
+    METHOD_CHOICES = [
+        ('razorpay', 'Razorpay Online (UPI QR / UPI ID / Card)'),
+        ('upi', 'By UPI ID / Scan QR'),
+        ('card', 'Debit / Credit Card'),
+        ('cash', 'Cash on Completion'),
+    ]
+
+    PAYMENT_STATUS_CHOICES = [
+        ('paid', 'Paid'),
+        ('pending_cod', 'Pay on Completion'),
+    ]
+
+    booking = models.OneToOneField(
+        ServiceBooking,
+        on_delete=models.CASCADE,
+        related_name='payment',
+    )
+    payment_method = models.CharField(max_length=20, choices=METHOD_CHOICES)
+    payment_reference = models.CharField(max_length=60)
+    amount = models.DecimalField(max_digits=9, decimal_places=2)
+    payment_status = models.CharField(
+        max_length=20,
+        choices=PAYMENT_STATUS_CHOICES,
+        default='paid',
+    )
+    paid_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.payment_reference} ({self.get_payment_status_display()})'
+
+
+class Notification(models.Model):
+    """In-app notification for providers and members on work requests and updates."""
+
+    recipient = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='notifications',
+    )
+    booking = models.ForeignKey(
+        ServiceBooking,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='notifications',
+    )
+    title = models.CharField(max_length=140)
+    message = models.TextField()
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.recipient.username}: {self.title}'
+
+
+class SentEmailLog(models.Model):
+    """Audit log of every email dispatched by NeighborCoop (Welcome, Booking, Accept/Reject)."""
+
+    DELIVERY_CHOICES = [
+        ('sent_smtp', 'Delivered via SMTP'),
+        ('logged_local', 'Logged Locally (Configure SMTP in .env for inbox delivery)'),
+        ('failed', 'Delivery Failed'),
+    ]
+
+    recipient_user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='email_logs',
+    )
+    recipient_email = models.EmailField()
+    subject = models.CharField(max_length=200)
+    body = models.TextField()
+    delivery_status = models.CharField(
+        max_length=20,
+        choices=DELIVERY_CHOICES,
+        default='logged_local',
+    )
+    error_detail = models.CharField(max_length=255, blank=True)
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-sent_at']
+
+    def __str__(self):
+        return f'{self.recipient_email} - {self.subject}'
 
 
 class ServiceReview(models.Model):

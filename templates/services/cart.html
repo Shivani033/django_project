@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Hire Cart | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-top: 0;">
+  <div>
+    <h1>Your Service Hire Cart</h1>
+    <p class="gig-meta">Review selected cooperative services before proceeding to payment.</p>
+  </div>
+  <a href="{% url 'services:gig_list' %}" class="btn btn-secondary">+ Add More Services</a>
+</div>
+
+{% if cart_items %}
+  <div class="detail-layout">
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>Provider</th>
+              <th>Date &amp; Hours</th>
+              <th>Rate</th>
+              <th>Subtotal</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in cart_items %}
+              <tr>
+                <td>
+                  <a href="{% url 'services:gig_detail' item.gig.pk %}"><strong>{{ item.gig.title }}</strong></a><br>
+                  <span class="gig-meta">{{ item.gig.category.name }}</span>
+                  {% if item.notes %}
+                    <br><span class="gig-meta">Note: {{ item.notes }}</span>
+                  {% endif %}
+                </td>
+                <td>{{ item.gig.provider.get_full_name|default:item.gig.provider.username }}</td>
+                <td>{{ item.requested_date }}<br><span class="gig-meta">{{ item.hours }} hr{{ item.hours|pluralize }}</span></td>
+                <td>Rs. {{ item.gig.hourly_rate }}/hr</td>
+                <td><strong>Rs. {{ item.subtotal }}</strong></td>
+                <td>
+                  <form method="post" action="{% url 'services:remove_from_cart' item.gig.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside class="card">
+      <h2 style="margin-top: 0;">Summary</h2>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+        <span class="gig-meta">Services Selected</span>
+        <strong>{{ cart_items|length }}</strong>
+      </div>
+      <div style="display: flex; justify-content: space-between; padding-top: 0.75rem; border-top: 1px solid var(--border); margin-bottom: 1.25rem;">
+        <strong>Total Payable</strong>
+        <span class="rate">Rs. {{ grand_total }}</span>
+      </div>
+      <a href="{% url 'services:checkout' %}" class="btn btn-primary" style="width: 100%;">
+        Hire &amp; Proceed to Payment
+      </a>
+    </aside>
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <h2>Your Hire Cart is empty</h2>
+    <p>Browse neighborhood services and add the providers you would like to hire.</p>
+    <a href="{% url 'services:gig_list' %}" class="btn btn-primary">Browse Services</a>
+  </div>
+{% endif %}
+{% endblock %}

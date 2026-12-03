@@ -18,6 +18,14 @@
   </div>
   <div class="gig-footer">
     <span class="rate">Rs. {{ gig.hourly_rate }}/hr</span>
-    <a href="{% url 'services:gig_detail' gig.pk %}" class="btn btn-secondary btn-sm">View &amp; Book</a>
+    <div style="display: flex; gap: 0.4rem;">
+      <a href="{% url 'services:gig_detail' gig.pk %}" class="btn btn-secondary btn-sm">Details</a>
+      {% if user != gig.provider %}
+        <form method="post" action="{% url 'services:add_to_cart' gig.pk %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm">+ Cart</button>
+        </form>
+      {% endif %}
+    </div>
   </div>
 </article>

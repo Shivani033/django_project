@@ -5,6 +5,9 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
+from services.models import Notification, ServiceBooking
+from services.notifications import send_login_alert_email, send_welcome_email
+
 from .forms import MemberLoginForm, MemberProfileForm, MemberRegistrationForm
 from .models import MemberProfile
 
@@ -12,7 +15,7 @@ logger = logging.getLogger('accounts')
 
 
 def register_view(request):
-    """Register a new cooperative member using GET/POST and CSRF protection."""
+    """Register a new cooperative member, send welcome email, and sign in."""
     if request.user.is_authenticated:
         return redirect('services:home')
 
@@ -21,10 +24,11 @@ def register_view(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
+            send_welcome_email(user)
             logger.info('New member registered: %s', user.username)
             messages.success(
                 request,
-                f'Welcome to NeighborCoop, {user.first_name or user.username}! Your account is ready.',
+                f'Welcome to NeighborCoop, {user.first_name or user.username}! A confirmation email has been sent to {user.email}.',
             )
             response = redirect('services:home')
             response.set_cookie('coop_area', user.profile.neighborhood, max_age=60 * 60 * 24 * 30)
@@ -36,7 +40,7 @@ def register_view(request):
 
 
 def login_view(request):
-    """View-based user login with session expiry control and cookie sync."""
+    """View-based user login that triggers login notification email."""
     if request.user.is_authenticated:
         return redirect('services:home')
 
@@ -47,10 +51,11 @@ def login_view(request):
             login(request, user)
 
             if not form.cleaned_data.get('remember_me'):
-                request.session.set_expiry(0)  # Expire when browser closes
+                request.session.set_expiry(0)
 
+            send_login_alert_email(user)
             logger.info('User logged in: %s', user.username)
-            messages.success(request, f'Signed in as {user.username}.')
+            messages.success(request, f'Welcome back, {user.first_name or user.username}!')
 
             next_url = request.POST.get('next') or request.GET.get('next')
             response = redirect(next_url or 'services:home')
@@ -78,27 +83,5 @@ def logout_view(request):
 
 @login_required
 def profile_view(request):
-    """Display and update member profile along with session and cookie state."""
-    profile, _ = MemberProfile.objects.get_or_create(user=request.user)
-
-    if request.method == 'POST':
-        form = MemberProfileForm(request.POST, instance=profile)
-        if form.is_valid():
-            updated_profile = form.save()
-            request.session['preferred_area'] = updated_profile.neighborhood
-            messages.success(request, 'Profile preferences updated.')
-            response = redirect('accounts:profile')
-            response.set_cookie('coop_area', updated_profile.neighborhood, max_age=60 * 60 * 24 * 30)
-            return response
-    else:
-        form = MemberProfileForm(instance=profile)
-
-    context = {
-        'form': form,
-        'profile': profile,
-        'user_groups': request.user.groups.all(),
-        'recent_gig_ids': request.session.get('recent_gigs', []),
-        'preferred_area_session': request.session.get('preferred_area', 'Not set'),
-        'coop_area_cookie': request.COOKIES.get('coop_area', 'Not set'),
-    }
-    return render(request, 'accounts/profile.html', context)
+    """Redirect profile route directly to Services Hired."""
+    return redirect('services:my_hires')

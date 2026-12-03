@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}Provider Portal | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-top: 0;">
+  <div>
+    <h1>Service Provider Portal</h1>
+    <p class="gig-meta">
+      Manage your listed services and respond to incoming neighbor work requests.
+      {% if pending_count > 0 %}
+        <span class="badge badge-pending">{{ pending_count }} pending work request{{ pending_count|pluralize }}</span>
+      {% endif %}
+    </p>
+  </div>
+  <div style="display: flex; gap: 0.5rem;">
+    <a href="{% url 'services:gig_create' %}" class="btn btn-primary">+ Offer New Service</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <h2 style="margin-top: 0;">Incoming Hire Requests</h2>
+  {% if incoming_bookings %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Hired By</th>
+            <th>Date &amp; Address</th>
+            <th>Payment</th>
+            <th>Status</th>
+            <th>Respond</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for booking in incoming_bookings %}
+            <tr>
+              <td>
+                <strong>{{ booking.gig.title }}</strong><br>
+                {% if booking.notes %}
+                  <span class="gig-meta">Note: {{ booking.notes }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <strong>{{ booking.requester.get_full_name|default:booking.requester.username }}</strong><br>
+                <span class="gig-meta">{{ booking.requester.email }}</span>
+              </td>
+              <td>
+                <strong>{{ booking.requested_date|date:"M d, Y" }}</strong> ({{ booking.hours }} hr)<br>
+                <span class="gig-meta">{{ booking.service_address }}</span>
+              </td>
+              <td>
+                <strong>Rs. {{ booking.estimated_total }}</strong><br>
+                {% if booking.payment %}
+                  <span class="gig-meta">{{ booking.payment.get_payment_status_display }} ({{ booking.payment.payment_reference }})</span>
+                {% endif %}
+              </td>
+              <td><span class="badge badge-{{ booking.status }}">{{ booking.get_status_display }}</span></td>
+              <td class="actions-cell">
+                {% if booking.status == 'pending' %}
+                  <form method="post" action="{% url 'services:update_booking_status' booking.pk 'accepted' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-sm">Accept</button>
+                  </form>
+                  <form method="post" action="{% url 'services:update_booking_status' booking.pk 'rejected' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                  </form>
+                {% elif booking.status == 'accepted' %}
+                  <form method="post" action="{% url 'services:update_booking_status' booking.pk 'completed' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">Mark Completed</button>
+                  </form>
+                {% else %}
+                  <span class="gig-meta">&mdash;</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="gig-meta">No incoming work requests yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top: 0;">My Listed Services</h2>
+  {% if my_gigs %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Rate</th>
+            <th>Status</th>
+            <th>Manage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for gig in my_gigs %}
+            <tr>
+              <td><span class="code-pill">{{ gig.service_code }}</span></td>
+              <td><a href="{% url 'services:gig_detail' gig.pk %}">{{ gig.title }}</a></td>
+              <td>{{ gig.category.name }}</td>
+              <td>Rs. {{ gig.hourly_rate }}/hr</td>
+              <td>{% if gig.is_active %}Active{% else %}Paused{% endif %}</td>
+              <td class="actions-cell">
+                <a href="{% url 'services:gig_edit' gig.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                <a href="{% url 'services:gig_delete' gig.pk %}" class="btn btn-danger btn-sm">Delete</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="gig-meta">You haven't offered any services yet. Click <strong>Offer New Service</strong> above to get started.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,6 +1,14 @@
 from django.contrib import admin
 
-from .models import GigService, ServiceBooking, ServiceCategory, ServiceReview
+from .models import (
+    BookingPayment,
+    GigService,
+    Notification,
+    SentEmailLog,
+    ServiceBooking,
+    ServiceCategory,
+    ServiceReview,
+)
 
 admin.site.site_header = 'NeighborCoop Cooperative Administration'
 admin.site.site_title = 'NeighborCoop Admin'
@@ -59,6 +67,27 @@ class ServiceBookingAdmin(admin.ModelAdmin):
     @admin.action(description='Mark selected bookings as Completed')
     def mark_completed(self, request, queryset):
         queryset.update(status='completed')
+
+
+@admin.register(BookingPayment)
+class BookingPaymentAdmin(admin.ModelAdmin):
+    list_display = ('payment_reference', 'booking', 'payment_method', 'amount', 'payment_status', 'paid_at')
+    list_filter = ('payment_method', 'payment_status')
+    search_fields = ('payment_reference', 'booking__requester__username')
+
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ('recipient', 'title', 'is_read', 'created_at')
+    list_filter = ('is_read', 'created_at')
+    search_fields = ('recipient__username', 'title', 'message')
+
+
+@admin.register(SentEmailLog)
+class SentEmailLogAdmin(admin.ModelAdmin):
+    list_display = ('recipient_email', 'subject', 'delivery_status', 'sent_at')
+    list_filter = ('delivery_status', 'sent_at')
+    search_fields = ('recipient_email', 'subject', 'body')
 
 
 @admin.register(ServiceReview)

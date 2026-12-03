@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% block title %}Hire & Payment | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-top: 0;">
+  <div>
+    <h1>Complete Hire &amp; Payment</h1>
+    <p class="gig-meta">Confirm your service address and choose a payment option to notify the provider(s).</p>
+  </div>
+  <a href="{% url 'services:cart' %}" class="btn btn-secondary">&larr; Back to Hire Cart</a>
+</div>
+
+<div class="detail-layout">
+  <div class="card">
+    <h2 style="margin-top: 0;">Payment &amp; Service Address</h2>
+    {% if razorpay_error %}
+      <div class="alert alert-error">{{ razorpay_error }}</div>
+    {% endif %}
+
+    <form method="post" id="checkout-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="{{ form.service_address.id_for_label }}">{{ form.service_address.label }}</label>
+        {{ form.service_address }}
+        {{ form.service_address.errors }}
+      </div>
+
+      <div class="form-group payment-methods">
+        <label>{{ form.payment_method.label }}</label>
+        {{ form.payment_method }}
+        {{ form.payment_method.errors }}
+      </div>
+
+      <div class="card" style="background: #f8fbf9; box-shadow: none; margin-bottom: 1rem; text-align: center;">
+        <h3 style="margin-top: 0; margin-bottom: 0.4rem;">Scan &amp; Pay via UPI QR Code</h3>
+        <p class="gig-meta" style="margin-top: 0;">
+          Scan with Google Pay, PhonePe, or Paytm to pay <strong>Rs. {{ grand_total }}</strong>, or use Razorpay Online above.
+        </p>
+        <div style="display: inline-block; padding: 0.75rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; margin: 0.5rem 0;">
+          {{ upi_qr_svg|safe }}
+        </div>
+        <p class="gig-meta" style="margin-bottom: 0.4rem;">
+          Payee: <strong>{{ merchant_name }}</strong> &bull; UPI ID: <code>{{ merchant_upi }}</code>
+        </p>
+        <p style="margin: 0.4rem 0 0;">
+          <a href="{{ upi_uri }}" class="btn btn-secondary btn-sm">Open in UPI App</a>
+        </p>
+      </div>
+
+      <div class="card" style="background: var(--surface-alt); box-shadow: none; margin-bottom: 1rem;">
+        <div class="form-group">
+          <label for="{{ form.upi_id.id_for_label }}">{{ form.upi_id.label }}</label>
+          {{ form.upi_id }}
+          {{ form.upi_id.errors }}
+        </div>
+        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 0.75rem;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="{{ form.cardholder_name.id_for_label }}">{{ form.cardholder_name.label }}</label>
+            {{ form.cardholder_name }}
+            {{ form.cardholder_name.errors }}
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="{{ form.card_last4.id_for_label }}">{{ form.card_last4.label }}</label>
+            {{ form.card_last4 }}
+            {{ form.card_last4.errors }}
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%;">
+        Pay Rs. {{ grand_total }} &amp; Confirm Hire
+      </button>
+    </form>
+
+    {% if razorpay_configured and razorpay_order %}
+      <form id="rzp-verify-form" method="post" action="{% url 'services:razorpay_verify' %}" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="razorpay_order_id" id="rzp_order_id">
+        <input type="hidden" name="razorpay_payment_id" id="rzp_payment_id">
+        <input type="hidden" name="razorpay_signature" id="rzp_signature">
+        <input type="hidden" name="service_address" id="rzp_service_address">
+      </form>
+    {% endif %}
+  </div>
+
+  <aside class="card">
+    <h2 style="margin-top: 0;">Order Summary</h2>
+    {% for item in cart_items %}
+      <div style="padding: 0.65rem 0; border-bottom: 1px solid var(--border);">
+        <strong>{{ item.gig.title }}</strong><br>
+        <span class="gig-meta">
+          Provider: {{ item.gig.provider.get_full_name|default:item.gig.provider.username }} ({{ item.gig.provider.email }})<br>
+          Date: {{ item.requested_date }} &bull; {{ item.hours }} hr{{ item.hours|pluralize }}
+        </span>
+        <div style="margin-top: 0.25rem;"><strong>Rs. {{ item.subtotal }}</strong></div>
+      </div>
+    {% endfor %}
+    <div style="display: flex; justify-content: space-between; margin-top: 1rem;">
+      <strong>Total Amount</strong>
+      <span class="rate">Rs. {{ grand_total }}</span>
+    </div>
+  </aside>
+</div>
+
+{% if razorpay_configured and razorpay_order %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  (function () {
+    var form = document.getElementById('checkout-form');
+    var addrInput = document.getElementById('{{ form.service_address.id_for_label }}');
+
+    var options = {
+      key: "{{ razorpay_key_id|escapejs }}",
+      amount: "{{ razorpay_order.amount }}",
+      currency: "{{ razorpay_order.currency|default:'INR' }}",
+      name: "{{ merchant_name|escapejs }}",
+      description: "Cooperative Household & Community Services",
+      order_id: "{{ razorpay_order.id|escapejs }}",
+      prefill: {
+        name: "{{ user.get_full_name|default:user.username|escapejs }}",
+        email: "{{ user.email|escapejs }}",
+        contact: "{% if user.profile.phone %}{{ user.profile.phone|escapejs }}{% else %}9813609545{% endif %}"
+      },
+      config: {
+        display: {
+          blocks: {
+            upi_block: {
+              name: "Pay via UPI ID or QR",
+              instruments: [
+                {
+                  method: "upi",
+                  flows: ["collect", "qr", "intent"]
+                }
+              ]
+            }
+          },
+          sequence: ["block.upi_block"],
+          preferences: {
+            show_default_blocks: true
+          }
+        }
+      },
+      theme: {
+        color: "#145a4c"
+      },
+      handler: function (response) {
+        document.getElementById('rzp_order_id').value = response.razorpay_order_id;
+        document.getElementById('rzp_payment_id').value = response.razorpay_payment_id;
+        document.getElementById('rzp_signature').value = response.razorpay_signature;
+        document.getElementById('rzp_service_address').value = addrInput.value.trim();
+        document.getElementById('rzp-verify-form').submit();
+      }
+    };
+
+    var rzp = new Razorpay(options);
+    form.addEventListener('submit', function (e) {
+      var selected = form.querySelector('input[name="payment_method"]:checked');
+      if (selected && selected.value === 'razorpay') {
+        if (!addrInput.value.trim()) {
+          return;
+        }
+        e.preventDefault();
+        rzp.open();
+      }
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -6,13 +6,13 @@
   <div>
     <h1>Trusted Household &amp; Community Services, Run by Neighbors</h1>
     <p>
-      Connect with vetted local members for plumbing, electrical repairs, elder care,
-      gardening, tutoring, and community upkeep at transparent cooperative rates.
+      Book vetted local professionals for plumbing, electrical repairs, elder care,
+      gardening, tutoring, and home upkeep at transparent cooperative rates.
     </p>
     <div class="hero-actions">
-      <a href="{% url 'services:gig_list' %}" class="btn btn-primary">Find a Service</a>
+      <a href="{% url 'services:gig_list' %}" class="btn btn-primary">Explore Services</a>
       {% if user.is_authenticated %}
-        <a href="{% url 'services:gig_create' %}" class="btn btn-secondary">Offer Your Skills</a>
+        <a href="{% url 'services:provider_portal' %}" class="btn btn-secondary">Open Provider Portal</a>
       {% else %}
         <a href="{% url 'accounts:register' %}" class="btn btn-secondary">Join the Cooperative</a>
       {% endif %}
@@ -36,18 +36,18 @@
 
 <section class="card area-bar">
   <div>
-    <strong>Your Preferred Neighborhood:</strong>
+    <strong>Your Neighborhood:</strong>
     {% if preferred_area %}
       <span class="badge badge-accepted">{{ preferred_area }}</span>
     {% else %}
-      <span class="gig-meta">Not set yet (saved in session &amp; browser cookie)</span>
+      <span class="gig-meta">Set your block to highlight nearby providers</span>
     {% endif %}
   </div>
   <form method="post" action="{% url 'services:set_area_cookie' %}" class="area-form">
     {% csrf_token %}
     <input type="hidden" name="next" value="{% url 'services:home' %}">
     <input type="text" name="preferred_area" value="{{ preferred_area }}" placeholder="e.g. Greenwood Block">
-    <button type="submit" class="btn btn-secondary btn-sm">Save Area</button>
+    <button type="submit" class="btn btn-secondary btn-sm">Update Area</button>
   </form>
 </section>
 
@@ -71,7 +71,7 @@
 </div>
 
 <div class="section-header">
-  <h2>Latest Cooperative Services</h2>
+  <h2>Featured Cooperative Services</h2>
   <a href="{% url 'services:gig_list' %}">Explore directory &rarr;</a>
 </div>
 <div class="grid-3">
@@ -79,19 +79,8 @@
     {% include 'includes/gig_card.html' %}
   {% empty %}
     <div class="card empty-state">
-      <p>No active gigs found yet. Be the first neighbor to post a service!</p>
+      <p>No active services found yet. Be the first neighbor to list a skill!</p>
     </div>
   {% endfor %}
 </div>
-
-{% if recent_gigs %}
-  <div class="section-header">
-    <h2>Recently Viewed (From Your Session)</h2>
-  </div>
-  <div class="grid-3">
-    {% for gig in recent_gigs %}
-      {% include 'includes/gig_card.html' %}
-    {% endfor %}
-  </div>
-{% endif %}
 {% endblock %}
