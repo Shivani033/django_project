@@ -34,9 +34,12 @@ if _env_file.exists():
 SECRET_KEY = 'django-insecure-742p^^7e0lsfizp$1=gs&t3xe$6@r1xv_#g1kcr0$l+-3r0!qk'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
+CSRF_TRUSTED_ORIGINS = [
+    'https://gigservices.vercel.app',
+]
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver','gigservices.vercel.app',]
 
 
 # Application definition
