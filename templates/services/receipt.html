@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Billing Receipt #{{ receipt_number }} | NeighborCoop{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-top: 0;">
+  <div>
+    <h1>Billing Receipt</h1>
+    <p class="gig-meta">Official payment receipt for Booking #{{ booking.pk }}</p>
+  </div>
+  <div style="display: flex; gap: 0.5rem;">
+    <a href="{% url 'services:my_hires' %}" class="btn btn-secondary">&larr; Back to Services Hired</a>
+    <button type="button" onclick="window.print()" class="btn btn-primary">Print Receipt</button>
+  </div>
+</div>
+
+<div class="card" style="max-width: 760px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); flex-wrap: wrap;">
+    <div>
+      <span class="category-tag">RECEIPT</span>
+      <h2 style="margin: 0.4rem 0 0.2rem;">{{ receipt_number }}</h2>
+      <p class="gig-meta">Issued on {{ booking.payment.paid_at|default:booking.created_at|date:"M d, Y h:i A" }}</p>
+    </div>
+    <div style="text-align: right;">
+      {% if booking.payment %}
+        <span class="badge badge-completed">{{ booking.payment.get_payment_status_display }}</span>
+        <p class="gig-meta" style="margin-top: 0.35rem;">
+          {{ booking.payment.get_payment_method_display }}<br>
+          Ref: <code>{{ booking.payment.payment_reference }}</code>
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--border);">
+    <div>
+      <p class="gig-meta" style="text-transform: uppercase; font-size: 0.76rem; font-weight: 700;">Billed To</p>
+      <strong>{{ booking.requester.get_full_name|default:booking.requester.username }}</strong><br>
+      <span class="gig-meta">{{ booking.requester.email }}</span><br>
+      <span class="gig-meta">{{ booking.service_address }}</span>
+    </div>
+    <div>
+      <p class="gig-meta" style="text-transform: uppercase; font-size: 0.76rem; font-weight: 700;">Service Provider</p>
+      <strong>{{ booking.gig.provider.get_full_name|default:booking.gig.provider.username }}</strong><br>
+      <span class="gig-meta">{{ booking.gig.provider.email }}</span><br>
+      <span class="gig-meta">{{ booking.gig.neighborhood }}</span>
+    </div>
+  </div>
+
+  <div class="table-wrap" style="margin-top: 1rem;">
+    <table>
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Scheduled Date</th>
+          <th>Rate</th>
+          <th>Hours</th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <strong>{{ booking.gig.service_code }} &mdash; {{ booking.gig.title }}</strong><br>
+            <span class="gig-meta">{{ booking.gig.category.name }}</span>
+          </td>
+          <td>{{ booking.requested_date|date:"M d, Y" }}</td>
+          <td>Rs. {{ booking.gig.hourly_rate }}/hr</td>
+          <td>{{ booking.hours }}</td>
+          <td><strong>Rs. {{ booking.estimated_total }}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; margin-top: 0.5rem;">
+    <span class="gig-meta">Booking Status: <span class="badge badge-{{ booking.status }}">{{ booking.get_status_display }}</span></span>
+    <span class="rate" style="font-size: 1.2rem;">Total: Rs. {{ booking.estimated_total }}</span>
+  </div>
+</div>
+{% endblock %}

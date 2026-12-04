@@ -256,10 +256,32 @@ class ServicesPlatformTests(TestCase):
         self.assertEqual(payment.payment_method, 'razorpay')
         self.assertEqual(payment.payment_reference, 'pay_Test123')
         self.assertEqual(payment.payment_status, 'paid')
-        self.assertEqual(len(mail.outbox), 2)
-        recipients = {m.to[0] for m in mail.outbox}
-        self.assertEqual(recipients, {'provider1@example.com', 'member1@example.com'})
-        self.assertEqual(SentEmailLog.objects.count(), 2)
+        # Provider new-work email + Hirer pending email + Hirer full Billing Receipt email
+        self.assertEqual(len(mail.outbox), 3)
+        recipients = [m.to[0] for m in mail.outbox]
+        self.assertIn('provider1@example.com', recipients)
+        self.assertEqual(recipients.count('member1@example.com'), 2)
+        receipt_emails = [m for m in mail.outbox if 'Billing Receipt INV-pay_Test123' in m.subject]
+        self.assertEqual(len(receipt_emails), 1)
+        self.assertIn('Tap Leak Repair', receipt_emails[0].body)
+        self.assertIn('Rs. 750.00', receipt_emails[0].body)
+        self.assertEqual(len(receipt_emails[0].alternatives), 1)
+        self.assertIn('NeighborCoop', receipt_emails[0].alternatives[0][0])
+        self.assertEqual(SentEmailLog.objects.count(), 3)
+
+        # Receipt page accessible to hirer & provider, forbidden to others
+        receipt_resp = self.client.get(reverse('services:booking_receipt', kwargs={'booking_id': booking.pk}))
+        self.assertEqual(receipt_resp.status_code, 200)
+        self.assertContains(receipt_resp, 'INV-pay_Test123')
+        other_user = User.objects.create_user(username='outsider', password='Password@123')
+        self.client.logout()
+        self.client.login(username='outsider', password='Password@123')
+        self.assertEqual(
+            self.client.get(reverse('services:booking_receipt', kwargs={'booking_id': booking.pk})).status_code,
+            403,
+        )
+        self.client.logout()
+        self.client.login(username='member1', password='Password@123')
 
         # Hirer sees Pending with provider name/email on Services Hired page
         hires_member = self.client.get(reverse('services:my_hires'))

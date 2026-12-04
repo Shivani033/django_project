@@ -56,6 +56,7 @@
                 {% endif %}
               </td>
               <td class="actions-cell">
+                <a href="{% url 'services:booking_receipt' booking.pk %}" class="btn btn-secondary btn-sm">Receipt</a>
                 {% if booking.status == 'pending' or booking.status == 'accepted' %}
                   <form method="post" action="{% url 'services:update_booking_status' booking.pk 'cancelled' %}">
                     {% csrf_token %}

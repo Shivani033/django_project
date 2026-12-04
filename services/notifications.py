@@ -1,7 +1,9 @@
 import logging
+from decimal import Decimal
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
 from django.utils import timezone
 
 from .models import Notification, SentEmailLog
@@ -9,21 +11,23 @@ from .models import Notification, SentEmailLog
 logger = logging.getLogger('services')
 
 
-def _send_coop_email(recipient_email, subject, body, recipient_user=None):
-    """Send an email via Django mail backend and record it in SentEmailLog."""
+def _send_coop_email(recipient_email, subject, body, recipient_user=None, html_body=None):
+    """Send a plain-text (and optional HTML) email via Django mail backend and log it."""
     if not recipient_email:
         return None
 
     status = 'sent_smtp' if getattr(settings, 'SMTP_CONFIGURED', False) else 'logged_local'
     error_detail = ''
     try:
-        send_mail(
+        msg = EmailMultiAlternatives(
             subject=subject,
-            message=body,
+            body=body,
             from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[recipient_email],
-            fail_silently=False,
+            to=[recipient_email],
         )
+        if html_body:
+            msg.attach_alternative(html_body, 'text/html')
+        msg.send(fail_silently=False)
     except Exception as exc:
         status = 'failed'
         error_detail = str(exc)[:250]
@@ -234,3 +238,73 @@ def notify_requester_booking_decision(booking):
             ),
             recipient_user=provider,
         )
+
+
+def send_billing_receipt_email(user, bookings, service_address, txn_ref):
+    """Send a full itemized plain-text + HTML billing receipt email after checkout payment."""
+    if not bookings or not user.email:
+        return None
+
+    first_payment = getattr(bookings[0], 'payment', None)
+    method_label = first_payment.get_payment_method_display() if first_payment else 'Confirmed'
+    status_label = first_payment.get_payment_status_display() if first_payment else 'Paid'
+    grand_total = sum((b.estimated_total for b in bookings), Decimal('0.00'))
+    receipt_number = f'INV-{txn_ref}'
+    issued_at = timezone.localtime()
+    customer_name = user.get_full_name() or user.username
+
+    lines = [
+        f'Hi {customer_name},',
+        '',
+        'Thank you for your payment on NeighborCoop. Here is your full billing receipt:',
+        '',
+        f'Receipt Number: {receipt_number}',
+        f'Issued At: {issued_at.strftime("%b %d, %Y %I:%M %p")}',
+        f'Billed To: {customer_name} ({user.email})',
+        f'Service Address: {service_address}',
+        f'Payment Method: {method_label}',
+        f'Transaction Ref: {txn_ref}',
+        f'Payment Status: {status_label}',
+        '',
+        '--- Itemized Services ---',
+    ]
+    for booking in bookings:
+        provider_name = booking.gig.provider.get_full_name() or booking.gig.provider.username
+        lines.append(
+            f'- {booking.gig.service_code} | {booking.gig.title} | '
+            f'Provider: {provider_name} ({booking.gig.provider.email}) | '
+            f'Date: {booking.requested_date.strftime("%b %d, %Y")} | '
+            f'{booking.hours} hr x Rs. {booking.gig.hourly_rate} = Rs. {booking.estimated_total}'
+        )
+    lines.extend([
+        '-------------------------',
+        f'Total Amount: Rs. {grand_total}',
+        '',
+        'Warm regards,',
+        'NeighborCoop Billing',
+    ])
+    plain_body = '\n'.join(lines)
+
+    html_body = render_to_string(
+        'services/emails/billing_receipt.html',
+        {
+            'receipt_number': receipt_number,
+            'issued_at': issued_at,
+            'customer_name': customer_name,
+            'customer_email': user.email,
+            'service_address': service_address,
+            'payment_method_label': method_label,
+            'payment_status_label': status_label,
+            'transaction_ref': txn_ref,
+            'bookings': bookings,
+            'grand_total': grand_total,
+        },
+    )
+
+    return _send_coop_email(
+        user.email,
+        f'[NeighborCoop] Billing Receipt {receipt_number} — Rs. {grand_total}',
+        plain_body,
+        recipient_user=user,
+        html_body=html_body,
+    )

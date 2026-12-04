@@ -19,6 +19,7 @@ urlpatterns = [
     path('checkout/', views.checkout_view, name='checkout'),
     path('checkout/razorpay-verify/', views.razorpay_verify_view, name='razorpay_verify'),
     path('my-hires/', views.my_hires_view, name='my_hires'),
+    path('receipt/<int:booking_id>/', views.booking_receipt_view, name='booking_receipt'),
     path('incoming-requests/', views.incoming_requests_view, name='incoming_requests'),
     path('provider-portal/', views.provider_portal_view, name='provider_portal'),
     path('mail/', views.mail_center_view, name='mail_center'),

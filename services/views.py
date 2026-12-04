@@ -34,6 +34,7 @@ from .notifications import (
     _send_coop_email,
     notify_booking_created,
     notify_requester_booking_decision,
+    send_billing_receipt_email,
 )
 from .qr import generate_qr_svg
 from .razorpay_client import create_razorpay_order, verify_razorpay_signature
@@ -291,6 +292,8 @@ def _finalize_cart_bookings(request, items, address, method, txn_ref, payment_st
     for booking in created_bookings:
         notify_booking_created(booking)
         logger.info('Booking #%s hired (%s) by %s', booking.pk, method, request.user.username)
+    if created_bookings:
+        send_billing_receipt_email(request.user, created_bookings, address, txn_ref)
     return created_bookings
 
 
@@ -506,6 +509,24 @@ def my_hires_view(request):
         .select_related('gig', 'gig__provider', 'gig__category')
     )
     return render(request, 'services/my_hires.html', {'my_requests': my_requests})
+
+
+@login_required
+def booking_receipt_view(request, booking_id):
+    """Display an itemized, printable billing receipt for a booking."""
+    booking = get_object_or_404(
+        ServiceBooking.objects.select_related('gig', 'gig__provider', 'gig__category', 'requester'),
+        pk=booking_id,
+    )
+    if booking.requester != request.user and booking.gig.provider != request.user and not request.user.is_superuser:
+        raise PermissionDenied('You do not have permission to view this billing receipt.')
+
+    ref = booking.payment.payment_reference if hasattr(booking, 'payment') else f'BK-{booking.pk}'
+    return render(
+        request,
+        'services/receipt.html',
+        {'booking': booking, 'receipt_number': f'INV-{ref}'},
+    )
 
 
 @login_required

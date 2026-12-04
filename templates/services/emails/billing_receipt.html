@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NeighborCoop Billing Receipt</title>
+</head>
+<body style="margin:0; padding:24px; background-color:#f6f7f5; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; color:#1b2421;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px; margin:0 auto; background:#ffffff; border:1px solid #dce3de; border-radius:12px; overflow:hidden;">
+    <tr>
+      <td style="background:#145a4c; color:#ffffff; padding:22px 24px;">
+        <h1 style="margin:0; font-size:20px;">NeighborCoop &mdash; Billing Receipt</h1>
+        <p style="margin:6px 0 0; font-size:13px; color:#d6e8e3;">Receipt No: <strong>{{ receipt_number }}</strong> &bull; Issued {{ issued_at|date:"M d, Y h:i A" }}</p>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="padding:22px 24px;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:18px; font-size:14px;">
+          <tr>
+            <td style="vertical-align:top; width:50%; padding-right:12px;">
+              <p style="margin:0 0 4px; color:#55635d; font-size:12px; text-transform:uppercase;"><strong>Billed To</strong></p>
+              <p style="margin:0;"><strong>{{ customer_name }}</strong></p>
+              <p style="margin:2px 0 0; color:#55635d;">{{ customer_email }}</p>
+              <p style="margin:4px 0 0; color:#55635d;">{{ service_address }}</p>
+            </td>
+            <td style="vertical-align:top; width:50%; text-align:right;">
+              <p style="margin:0 0 4px; color:#55635d; font-size:12px; text-transform:uppercase;"><strong>Payment Details</strong></p>
+              <p style="margin:0;"><strong>{{ payment_method_label }}</strong></p>
+              <p style="margin:2px 0 0; color:#55635d;">Ref: {{ transaction_ref }}</p>
+              <p style="margin:4px 0 0;">
+                <span style="display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:#e7f6ed; color:#1b6e42;">
+                  {{ payment_status_label }}
+                </span>
+              </p>
+            </td>
+          </tr>
+        </table>
+
+        <table width="100%" cellpadding="8" cellspacing="0" style="border-collapse:collapse; font-size:14px; border-top:1px solid #dce3de;">
+          <thead>
+            <tr style="background:#eef2ef; color:#55635d; font-size:12px; text-transform:uppercase;">
+              <th align="left" style="border-bottom:1px solid #dce3de;">Service &amp; Provider</th>
+              <th align="left" style="border-bottom:1px solid #dce3de;">Date</th>
+              <th align="right" style="border-bottom:1px solid #dce3de;">Rate &times; Hrs</th>
+              <th align="right" style="border-bottom:1px solid #dce3de;">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for booking in bookings %}
+              <tr>
+                <td style="border-bottom:1px solid #eef2ef;">
+                  <strong>{{ booking.gig.service_code }} &mdash; {{ booking.gig.title }}</strong><br>
+                  <span style="font-size:12px; color:#55635d;">Provider: {{ booking.gig.provider.get_full_name|default:booking.gig.provider.username }} ({{ booking.gig.provider.email }})</span>
+                </td>
+                <td style="border-bottom:1px solid #eef2ef;">{{ booking.requested_date|date:"M d, Y" }}</td>
+                <td align="right" style="border-bottom:1px solid #eef2ef;">Rs. {{ booking.gig.hourly_rate }} &times; {{ booking.hours }}</td>
+                <td align="right" style="border-bottom:1px solid #eef2ef;"><strong>Rs. {{ booking.estimated_total }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3" align="right" style="padding-top:14px; font-size:15px;"><strong>Total Amount</strong></td>
+              <td align="right" style="padding-top:14px; font-size:17px; color:#145a4c;"><strong>Rs. {{ grand_total }}</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <p style="margin:20px 0 0; font-size:13px; color:#55635d;">
+          Thank you for using NeighborCoop! You can view your booking status (Pending / Accepted / Rejected) anytime under <strong>Services Hired</strong>.
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
